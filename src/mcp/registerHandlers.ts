@@ -27,7 +27,7 @@ export function registerMcpHandlers(
       },
       serverInfo: {
         name: 'twosci',
-        version: '0.3.3'
+        version: '0.3.4'
       }
     };
   });

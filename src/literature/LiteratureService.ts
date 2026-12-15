@@ -40,6 +40,9 @@ import type {
   SourceRun
 } from './types.js';
 
+const AUTHORITATIVE_SOURCES: LiteratureSource[] = ['webofscience', 'scopus', 'ieee'];
+const SUPPLEMENTARY_SOURCES: LiteratureSource[] = ['openalex', 'crossref'];
+
 const MODE_CONFIG: Record<SearchMode, {
   sources: LiteratureSource[];
   perSource: number;
@@ -47,19 +50,19 @@ const MODE_CONFIG: Record<SearchMode, {
   timeoutMs: number;
 }> = {
   quick: {
-    sources: ['webofscience', 'scopus', 'openalex'],
+    sources: ['webofscience', 'scopus', 'ieee', 'openalex'],
     perSource: 10,
     maxResults: 50,
     timeoutMs: 12000
   },
   balanced: {
-    sources: ['webofscience', 'scopus', 'openalex', 'crossref'],
+    sources: ['webofscience', 'scopus', 'ieee', 'openalex', 'crossref'],
     perSource: 25,
     maxResults: 150,
     timeoutMs: 20000
   },
   deep: {
-    sources: ['webofscience', 'scopus', 'openalex', 'crossref'],
+    sources: ['webofscience', 'scopus', 'ieee', 'openalex', 'crossref'],
     perSource: 50,
     maxResults: 300,
     timeoutMs: 35000
@@ -148,9 +151,17 @@ export class LiteratureService {
       throw new Error(`Unknown or expired brief_id: ${input.briefId}`);
     }
 
-    const requestedSources = input.sources?.length ? input.sources : config.sources;
-    const sources = requestedSources.filter(source => this.isSourceConfigured(source));
+    const requestedSources = Array.from(new Set(input.sources?.length ? input.sources : config.sources));
     const warnings = this.configurationWarnings();
+    const configuredAuthoritative = AUTHORITATIVE_SOURCES.filter(source => this.isSourceConfigured(source));
+    const omittedAuthoritative = configuredAuthoritative.filter(source => !requestedSources.includes(source));
+    if (input.sources?.length && omittedAuthoritative.length > 0) {
+      warnings.push(
+        `Authoritative source(s) ${omittedAuthoritative.map(source => SOURCE_LABELS[source]).join(', ')} were auto-included; supplementary sources cannot replace configured WoS/Scopus/IEEE databases.`
+      );
+    }
+    const sources = Array.from(new Set([...configuredAuthoritative, ...requestedSources]))
+      .filter(source => this.isSourceConfigured(source));
     for (const source of requestedSources) {
       if (!sources.includes(source)) {
         warnings.push(`${SOURCE_LABELS[source]} is not configured and was skipped.`);
@@ -532,6 +543,11 @@ export class LiteratureService {
               }
             }
           : {})
+      },
+      source_policy: {
+        authoritative: AUTHORITATIVE_SOURCES,
+        supplementary: SUPPLEMENTARY_SOURCES,
+        rule: 'Configured authoritative sources (Web of Science, Scopus, IEEE Xplore) are always queried and prioritized; OpenAlex and Crossref only supplement coverage, abstracts, and metadata.'
       },
       mode_defaults: MODE_CONFIG,
       browser: {
@@ -1086,6 +1102,9 @@ export class LiteratureService {
     }
     if (!searchers.scopus.hasApiKey()) {
       warnings.push('Scopus is not configured; its abstract and citation coverage is unavailable.');
+    }
+    if (!searchers.ieee?.hasApiKey()) {
+      warnings.push('IEEE Xplore is not configured; IEEE journals, conferences, and standards coverage is unavailable.');
     }
     return warnings;
   }

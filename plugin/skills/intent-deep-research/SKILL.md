@@ -27,6 +27,8 @@ description: >
 与用户达成一致后：
 
 1. **多源深度检索**：调用 `search_intent_literature`，传入确认后的 `briefId`、`query` 与选择的 `search_scope`。
+   - 该工具遵循权威库优先策略：已配置的 WoS、Scopus、IEEE Xplore 自动纳入并优先排序，OpenAlex 与 Crossref（以及外部 sciverse MCP）仅作补充，不能替代权威库。
+   - 不要传入只含补充源的 `sources` 试图跳过权威库；权威库未配置或配额不足时，先用 `get_source_status` 向用户说明覆盖缺口。
 2. **摘要初筛**：将检索到的文献摘要分批派发给子 Agent 评估，调用 `save_screening` 记录 `include` / `exclude` / `maybe` 及判定理由。
 
 ## 3. 最终成果交付

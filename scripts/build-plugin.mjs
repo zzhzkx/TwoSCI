@@ -34,7 +34,7 @@ copyRuntimeDependencies(root, outDir);
 
 const packageJson = {
   name: 'twosci',
-  version: '0.3.3',
+  version: '0.3.4',
   private: true,
   type: 'commonjs',
   dependencies: {
@@ -62,7 +62,7 @@ const interfaceMetadata = {
 
 const baseManifest = {
   name: 'twosci',
-  version: '0.3.3',
+  version: '0.3.4',
   description:
     'Seed-paper-driven literature discovery, abstract screening, citation expansion, and evidence export across Web of Science, Scopus, OpenAlex, Crossref, and IEEE Xplore.',
   author: { name: 'zzhzkx' },
@@ -179,6 +179,9 @@ variables in the host application:
 - \`OPENALEX_EMAIL\`: polite-pool contact email.
 
 If \`WOS_EXPANDED_API_KEY\` is present, all WoS calls use Expanded by default.
+
+Unified searches always query every configured Web of Science, Scopus, and
+IEEE Xplore source first. OpenAlex and Crossref are supplementary only.
 
 PDF acquisition is native (Unpaywall/OpenAlex/Europe PMC/publisher routes).
 The optional browser fallback uses Patchright with the locally installed

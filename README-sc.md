@@ -2,7 +2,9 @@
 
 TwoSCI 是一个面向 Codex 和 Claude Code 的文献研究 MCP 服务与插件。它按科研人员的真实工作顺序组织检索：种子文献 -> 研究意图 -> 宽搜 -> 摘要筛选 -> 重点阅读 -> 引文追踪 -> 证据导出。
 
-目标不是堆更多搜索框，而是速度稳定、来源清楚、证据可追溯。Web of Science 和 Scopus 作为主要授权来源，OpenAlex 与 Crossref 负责快速发现、元数据、摘要、OA 链接和后备覆盖。IEEE Xplore 作为可选来源，覆盖 IEEE 期刊、会议、标准和图书。
+目标不是堆更多搜索框，而是速度稳定、来源清楚、证据可追溯。Web of Science、Scopus 与 IEEE Xplore 作为权威来源，OpenAlex 与 Crossref 负责快速发现、元数据、摘要、OA 链接和后备覆盖。
+
+统一检索（`search_literature`、`platform="all"` 的 `search_academic`、`search_intent_literature`）强制执行权威库优先策略：所有已配置的 WoS、Scopus、IEEE Xplore 自动纳入并排在前面；OpenAlex 与 Crossref 仅作为补充，用于补全摘要、元数据、OA 链接和覆盖缺口，不挤占权威库结果。外部 sciverse MCP 在插件 skill 规则中同样只作补充源。
 
 ## 核心流程
 
@@ -41,9 +43,9 @@ TwoSCI 是一个面向 Codex 和 Claude Code 的文献研究 MCP 服务与插件
 4. **`citation-network`**：学术引文网络与演化拓扑追踪，梳理理论基石与最新突破。
 5. **`academic-library`**：学术文献数据库生成，汇总为标准 `ACADEMIC_LIBRARY.md` 与 BibTeX 引文库。
 
-`search_ieee` 用于直接检索 IEEE Xplore 的元数据和摘要；IEEE 也可以作为
-`search_literature` 的显式来源。它默认不加入 `quick`、`balanced`、`deep`
-的检索源集合。
+`search_ieee` 用于直接检索 IEEE Xplore 的元数据和摘要。配置
+`IEEE_XPLORE_API_KEY` 后，IEEE 会自动加入 `search_literature` 的
+`quick`、`balanced`、`deep` 默认来源，并与 WoS、Scopus 一起优先排序。
 
 ## 全文获取：原生集成，不依赖外部 CLI
 

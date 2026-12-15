@@ -33221,7 +33221,7 @@ var init_constants = __esm({
       OPENALEX: "https://api.openalex.org",
       IEEE_XPLORE: "https://ieeexploreapi.ieee.org/api/v1"
     };
-    USER_AGENT = "TwoSCI/0.3.3 (Academic Research Tool)";
+    USER_AGENT = "TwoSCI/0.3.4 (Academic Research Tool)";
     DEFAULT_MAILTO = process.env.CROSSREF_MAILTO || "twosci@example.com";
   }
 });
@@ -337626,7 +337626,7 @@ var TOOLS = [
   },
   {
     name: "search_crossref",
-    description: "Search academic papers from Crossref database. Free API with extensive scholarly metadata coverage across publishers.",
+    description: "Search academic papers from Crossref database. Free supplementary metadata source; use search_literature for authoritative-first multi-source literature searches.",
     inputSchema: {
       type: "object",
       properties: {
@@ -337655,7 +337655,7 @@ var TOOLS = [
   },
   {
     name: "search_openalex",
-    description: "Search OpenAlex for fast free discovery and one-hop citation enrichment",
+    description: "Search OpenAlex for fast free discovery and one-hop citation enrichment. Supplementary source; use search_literature for authoritative-first multi-source literature searches.",
     inputSchema: {
       type: "object",
       properties: {
@@ -337748,7 +337748,7 @@ var TOOLS = [
   },
   {
     name: "search_literature",
-    description: "Unified deduplicated literature search across WoS (Expanded by default when configured), Scopus, OpenAlex, Crossref, and IEEE Xplore (opt-in source). Returns candidates with source provenance and a search_id. Use layer=metadata for cheap triage, abstract for screening, evidence for deeper evidence packets. Screening should be delegated to subagents in batches.",
+    description: "Unified deduplicated literature search with authoritative-first routing: every configured WoS (Expanded by default), Scopus, and IEEE Xplore source is always queried and prioritized. OpenAlex and Crossref are supplementary only and fill coverage, abstract, and metadata gaps without displacing authoritative records. Returns candidates with source provenance and a search_id. Use layer=metadata for cheap triage, abstract for screening, evidence for deeper evidence packets. Screening should be delegated to subagents in batches.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -337769,7 +337769,8 @@ var TOOLS = [
         },
         sources: {
           type: "array",
-          items: { type: "string", enum: ["webofscience", "scopus", "openalex", "crossref", "ieee"] }
+          items: { type: "string", enum: ["webofscience", "scopus", "openalex", "crossref", "ieee"] },
+          description: "Optional extra sources. Configured WoS/Scopus/IEEE are always auto-included and take priority; use per-platform tools for single-source lookups."
         },
         maxResults: { type: "number", minimum: 1, maximum: 300 },
         perSource: { type: "number", minimum: 1, maximum: 100 },
@@ -337932,7 +337933,7 @@ var TOOLS = [
   },
   {
     name: "get_source_status",
-    description: "Report configured sources, WoS default product, quota/rate status, OpenAlex/Crossref cache state, IEEE rate status, and in-memory brief/search session counts. Set validate=true only when an actual key validation request is acceptable.",
+    description: "Report configured sources, the authoritative-first source policy, WoS default product, quota/rate status, OpenAlex/Crossref cache state, IEEE rate status, and in-memory brief/search session counts. Set validate=true only when an actual key validation request is acceptable.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -337958,7 +337959,7 @@ var TOOLS = [
   },
   {
     name: "search_academic",
-    description: "Unified academic literature search with multi-level retrieval scopes (metadata, abstract, fulltext). Returns standardized academic cards and records across multi-source databases or specific platforms.",
+    description: 'Unified academic literature search with multi-level retrieval scopes (metadata, abstract, fulltext). Platform "all" (default) applies authoritative-first routing across every configured WoS, Scopus, and IEEE Xplore source, with OpenAlex and Crossref as supplements. Returns standardized academic cards and records.',
     inputSchema: {
       type: "object",
       properties: {
@@ -337988,7 +337989,7 @@ var TOOLS = [
             "semantic"
           ],
           default: "all",
-          description: 'Target academic platform or "all" for multi-source deduplication'
+          description: 'Target academic platform or "all" (recommended) for authoritative-first multi-source deduplication: configured WoS/Scopus/IEEE prioritized, OpenAlex/Crossref supplemental'
         },
         maxResults: { type: "number", minimum: 1, maximum: 100, default: 10 },
         year: { type: "string", description: 'Year filter (e.g., "2024", "2020-2024")' },
@@ -338002,7 +338003,7 @@ var TOOLS = [
   },
   {
     name: "search_intent_literature",
-    description: "Intent-driven deep literature search grounded in a verified research brief. Supports metadata, abstract, and fulltext scopes and returns formatted cards for screening.",
+    description: "Intent-driven deep literature search grounded in a verified research brief. Uses authoritative-first routing: configured WoS, Scopus, and IEEE Xplore are always queried and prioritized, with OpenAlex and Crossref as supplements. Supports metadata, abstract, and fulltext scopes and returns formatted cards for screening.",
     inputSchema: {
       type: "object",
       properties: {
@@ -338018,7 +338019,7 @@ var TOOLS = [
         sources: {
           type: "array",
           items: { type: "string", enum: ["webofscience", "scopus", "openalex", "crossref", "ieee"] },
-          description: "Explicit list of sources"
+          description: "Optional extra sources. Configured WoS/Scopus/IEEE are always auto-included and take priority."
         },
         maxResults: { type: "number", description: "Maximum total records to return" },
         year: { type: "string" },
@@ -365521,7 +365522,7 @@ async function tryUnpaywall(doi, destPath, options, attempts) {
     const response = await axios_default.get(`https://api.unpaywall.org/v2/${encodeURIComponent(doi)}`, {
       params: { email: contactEmail(options) },
       timeout: 2e4,
-      headers: { "User-Agent": "TwoSCI/0.3.3" }
+      headers: { "User-Agent": "TwoSCI/0.3.4" }
     });
     const data2 = response.data;
     const candidates = [];
@@ -365552,7 +365553,7 @@ async function tryOpenAlex(doi, destPath, options, attempts) {
         ...contactEmail(options) ? { mailto: contactEmail(options) } : {}
       },
       timeout: 2e4,
-      headers: { "User-Agent": "TwoSCI/0.3.3" }
+      headers: { "User-Agent": "TwoSCI/0.3.4" }
     });
     const data2 = response.data;
     const candidates = [
@@ -365578,7 +365579,7 @@ async function trySemanticScholar(doi, destPath, options, attempts) {
         params: { fields: "openAccessPdf,isOpenAccess" },
         timeout: 2e4,
         headers: {
-          "User-Agent": "TwoSCI/0.3.3",
+          "User-Agent": "TwoSCI/0.3.4",
           ...process.env.SEMANTIC_SCHOLAR_API_KEY ? { "x-api-key": process.env.SEMANTIC_SCHOLAR_API_KEY } : {}
         }
       }
@@ -365605,7 +365606,7 @@ async function tryEuropePmc(doi, destPath, options, attempts) {
         pageSize: 1
       },
       timeout: 2e4,
-      headers: { "User-Agent": "TwoSCI/0.3.3" }
+      headers: { "User-Agent": "TwoSCI/0.3.4" }
     });
     const result = response.data.resultList?.result?.[0];
     const candidates = [];
@@ -365640,7 +365641,7 @@ async function tryPmc(doi, destPath, options, attempts) {
         email: contactEmail(options)
       },
       timeout: 2e4,
-      headers: { "User-Agent": "TwoSCI/0.3.3" }
+      headers: { "User-Agent": "TwoSCI/0.3.4" }
     });
     const record2 = response.data.records?.[0];
     const pmcid = record2?.pmcid;
@@ -365665,7 +365666,7 @@ async function tryCrossref(doi, destPath, options, attempts) {
   try {
     const response = await axios_default.get(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, {
       timeout: 2e4,
-      headers: { "User-Agent": `TwoSCI/0.3.3 (mailto:${contactEmail(options)})` }
+      headers: { "User-Agent": `TwoSCI/0.3.4 (mailto:${contactEmail(options)})` }
     });
     const links = response.data.message?.link || [];
     const candidates = links.filter((link) => /pdf/i.test(link["content-type"] || "") || /\.pdf(?:$|[?#])/i.test(link.URL || "")).map((link) => link.URL).filter((value) => Boolean(value));
@@ -366357,7 +366358,7 @@ async function resolveDoiLanding(doi) {
     const response = await axios_default.get(`https://doi.org/${encodeURIComponent(doi)}`, {
       maxRedirects: 5,
       timeout: 15e3,
-      headers: { "User-Agent": "TwoSCI/0.3.3" },
+      headers: { "User-Agent": "TwoSCI/0.3.4" },
       validateStatus: (status) => status < 400
     });
     const finalUrl = String(
@@ -366594,7 +366595,7 @@ var MineruService = class {
     try {
       const resp = await axios_default.get(`https://api.crossref.org/works/${encodeURIComponent(cleanDoi)}`, {
         timeout: 1e4,
-        headers: { "User-Agent": "TwoSCI/0.3.3 (mailto:research@twosci.org)" }
+        headers: { "User-Agent": "TwoSCI/0.3.4 (mailto:research@twosci.org)" }
       });
       const item = resp.data?.message;
       if (item) {
@@ -367155,6 +367156,14 @@ var SOURCE_PRIORITY = {
   openalex: 2,
   crossref: 1
 };
+var AUTHORITATIVE_SOURCES = /* @__PURE__ */ new Set(["webofscience", "scopus", "ieee"]);
+var SOURCE_FUSION_WEIGHT = {
+  webofscience: 1,
+  scopus: 1,
+  ieee: 1,
+  openalex: 0.5,
+  crossref: 0.35
+};
 function normalizeDoi5(value) {
   if (typeof value !== "string") return "";
   return value.trim().replace(/^doi:\s*/i, "").replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "").replace(/[.,;)\s]+$/, "").toLowerCase();
@@ -367314,14 +367323,18 @@ function applyReciprocalRankFusion(records) {
   const scores = /* @__PURE__ */ new Map();
   for (const record2 of records) {
     for (const source of record2.sources) {
-      const score = 1 / (60 + Math.max(1, source.rank));
+      const weight = SOURCE_FUSION_WEIGHT[source.source] ?? 0.5;
+      const score = weight / (60 + Math.max(1, source.rank));
       scores.set(record2.recordId, (scores.get(record2.recordId) || 0) + score);
     }
   }
   return records.map((record2) => ({
     ...record2,
     score: Number((scores.get(record2.recordId) || 0).toFixed(6))
-  }));
+  })).sort((left, right) => {
+    const tier = Number(hasAuthoritativeSource(right)) - Number(hasAuthoritativeSource(left));
+    return tier || (right.score || 0) - (left.score || 0);
+  });
 }
 function toPublicRecord(record2, layer, abstractChars = 3e3) {
   const shouldIncludeAbstract = layer !== "metadata";
@@ -367415,6 +367428,9 @@ function chooseTitle(existing, incoming) {
 }
 function bestSourcePriority(record2) {
   return Math.max(0, ...record2.sources.map((source) => SOURCE_PRIORITY[source.source] || 0));
+}
+function hasAuthoritativeSource(record2) {
+  return record2.sources.some((source) => AUTHORITATIVE_SOURCES.has(source.source));
 }
 function dedupeSources(sources) {
   const seen = /* @__PURE__ */ new Set();
@@ -367639,21 +367655,23 @@ var ResearchStore = class {
 };
 
 // src/literature/LiteratureService.ts
+var AUTHORITATIVE_SOURCES2 = ["webofscience", "scopus", "ieee"];
+var SUPPLEMENTARY_SOURCES = ["openalex", "crossref"];
 var MODE_CONFIG = {
   quick: {
-    sources: ["webofscience", "scopus", "openalex"],
+    sources: ["webofscience", "scopus", "ieee", "openalex"],
     perSource: 10,
     maxResults: 50,
     timeoutMs: 12e3
   },
   balanced: {
-    sources: ["webofscience", "scopus", "openalex", "crossref"],
+    sources: ["webofscience", "scopus", "ieee", "openalex", "crossref"],
     perSource: 25,
     maxResults: 150,
     timeoutMs: 2e4
   },
   deep: {
-    sources: ["webofscience", "scopus", "openalex", "crossref"],
+    sources: ["webofscience", "scopus", "ieee", "openalex", "crossref"],
     perSource: 50,
     maxResults: 300,
     timeoutMs: 35e3
@@ -367723,9 +367741,16 @@ var LiteratureService = class {
     if (input2.briefId && !brief) {
       throw new Error(`Unknown or expired brief_id: ${input2.briefId}`);
     }
-    const requestedSources = input2.sources?.length ? input2.sources : config3.sources;
-    const sources = requestedSources.filter((source) => this.isSourceConfigured(source));
+    const requestedSources = Array.from(new Set(input2.sources?.length ? input2.sources : config3.sources));
     const warnings = this.configurationWarnings();
+    const configuredAuthoritative = AUTHORITATIVE_SOURCES2.filter((source) => this.isSourceConfigured(source));
+    const omittedAuthoritative = configuredAuthoritative.filter((source) => !requestedSources.includes(source));
+    if (input2.sources?.length && omittedAuthoritative.length > 0) {
+      warnings.push(
+        `Authoritative source(s) ${omittedAuthoritative.map((source) => SOURCE_LABELS[source]).join(", ")} were auto-included; supplementary sources cannot replace configured WoS/Scopus/IEEE databases.`
+      );
+    }
+    const sources = Array.from(/* @__PURE__ */ new Set([...configuredAuthoritative, ...requestedSources])).filter((source) => this.isSourceConfigured(source));
     for (const source of requestedSources) {
       if (!sources.includes(source)) {
         warnings.push(`${SOURCE_LABELS[source]} is not configured and was skipped.`);
@@ -368033,6 +368058,11 @@ var LiteratureService = class {
             rateLimiter: publicRateStatus(searchers2.ieee.getStatus().rateLimiter)
           }
         } : {}
+      },
+      source_policy: {
+        authoritative: AUTHORITATIVE_SOURCES2,
+        supplementary: SUPPLEMENTARY_SOURCES,
+        rule: "Configured authoritative sources (Web of Science, Scopus, IEEE Xplore) are always queried and prioritized; OpenAlex and Crossref only supplement coverage, abstracts, and metadata."
       },
       mode_defaults: MODE_CONFIG,
       browser: {
@@ -368513,6 +368543,9 @@ var LiteratureService = class {
     }
     if (!searchers2.scopus.hasApiKey()) {
       warnings.push("Scopus is not configured; its abstract and citation coverage is unavailable.");
+    }
+    if (!searchers2.ieee?.hasApiKey()) {
+      warnings.push("IEEE Xplore is not configured; IEEE journals, conferences, and standards coverage is unavailable.");
     }
     return warnings;
   }
@@ -370555,7 +370588,7 @@ function registerMcpHandlers(server2, searcherFactory = initializeSearchers) {
       },
       serverInfo: {
         name: "twosci",
-        version: "0.3.3"
+        version: "0.3.4"
       }
     };
   });
@@ -370634,7 +370667,7 @@ loadEnvironment();
 var server = new Server(
   {
     name: "twosci",
-    version: "0.3.3"
+    version: "0.3.4"
   },
   {
     capabilities: {

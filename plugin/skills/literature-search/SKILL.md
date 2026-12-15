@@ -27,6 +27,9 @@ description: >
 - 不要编造参考文献、指标、样本量、方法或页码。
 - 摘要只能支持摘要层面的结论。方法细节、样本、公式和局限必须来自全文。
 - WoS Expanded 配置后默认使用 Expanded。不要先用 Starter 搜一遍再换 Expanded 取摘要。
+- 权威库强制优先：统一检索必须优先使用已配置的 WoS、Scopus 和 IEEE Xplore。服务端会自动纳入所有已配置的权威库并优先排序；即使传入只含 `openalex`/`crossref` 的 `sources`，也会强制补齐已配置的权威库。
+- OpenAlex、Crossref 以及外部 sciverse MCP 只作为补充源：用于补全摘要、开放获取链接、标识符和权威库未覆盖的条目，不能替代权威库检索，也不能把补充源结果当作已覆盖权威库的证据。
+- 检索前先用 `get_source_status` 确认权威库配置状态；只有权威库未配置、配额耗尽或返回为空时，才向用户说明覆盖缺口并降级使用补充源。
 - 三层结果是响应粒度，不是三次上游请求：
   - `metadata`：标题、作者、年份、期刊、DOI、来源。
   - `abstract`：增加摘要、关键词、分来源引用数。
@@ -37,7 +40,7 @@ description: >
 ## 工具地图
 
 - `create_research_brief`：种子文献 + 用户意图 -> 研究简报、种子画像、`brief_id`。
-- `search_literature`：多源检索、去重、排序 -> `search_id`；需要 IEEE 覆盖时显式加入 `ieee`。
+- `search_literature`：多源检索、去重、排序 -> `search_id`；已配置的 WoS、Scopus、IEEE 自动纳入并优先排序，OpenAlex/Crossref 仅作补充。
 - `search_ieee`：定向检索 IEEE Xplore 元数据和摘要。
 - `get_literature_records`：按 `record_id` 或 DOI 批量取完整记录；默认不重新请求 WoS/Scopus。
 - `expand_citation_graph`：从一个或多个种子扩展 `references`、`citing`、`related`。
@@ -99,7 +102,9 @@ AND (indicator OR metric OR assessment OR benchmarking)
 
 调用 `search_literature` 时带上 `brief_id`。返回的 `search_id` 必须保留，后续筛选、补记录、导出都依赖它。
 
-如果研究主题集中在 IEEE 期刊、会议、标准或图书，可在 `sources` 中显式加入 `ieee`，或直接调用 `search_ieee`。IEEE 默认不进入 `quick`/`balanced`/`deep` 的来源集合；它提供元数据、摘要和引用数，但不提供参考文献或施引文献图。
+已配置的 WoS、Scopus 和 IEEE 会自动进入 `quick`/`balanced`/`deep` 的默认来源并优先排序，不需要也不会因为显式传入 `sources` 而被跳过。`sources` 只用于补充额外来源，例如在已配置权威库的基础上追加 `crossref`。不要为了节省配额而绕开 WoS/Scopus/IEEE 改调 `search_openalex`、`search_crossref` 或外部 sciverse MCP。
+
+需要单库定向检索时才使用 `search_ieee` 等单平台工具。IEEE 提供元数据、摘要和引用数，但不提供参考文献或施引文献图；若 IEEE 未配置，调用 `get_source_status` 说明缺口。
 
 ## 流程 B：没有种子文献，只有主题
 
@@ -194,12 +199,12 @@ AND (indicator OR metric OR assessment OR benchmarking)
 
 ## 失败与边界
 
-- WoS/Scopus 未配置：先调用 `get_source_status`，说明缺失的覆盖范围。不要假装检索过。
+- WoS/Scopus/IEEE 未配置：先调用 `get_source_status`，说明缺失的覆盖范围。不要假装检索过。此时才允许用 OpenAlex/Crossref 或外部 sciverse 作为补充来源，并在结果中明确标注缺失的权威库。
 - IEEE 返回 `ERR_403_DEVELOPER_INACTIVE`：说明申请仍在审核或密钥未激活，不要把它当成检索无结果。
 - 只有 WoS Starter：提醒用户 Starter 没有摘要和完整引文关系；建议申请机构版或配置 Expanded。不要静默降级。
 - 某个来源超时或报错：保留部分成功结果，明确报告哪个来源失败。
 - 摘要缺失：标记 `maybe`，不要根据标题下结论。
-- 配额不足：停止该来源，报告 `used/limit/resetAt`，不要循环重试。
+- 配额不足：停止该来源，报告 `used/limit/resetAt`，不要循环重试，也不要静默改用 OpenAlex/Crossref/sciverse 替代；征得用户同意后再用补充源降级补齐。
 - 同一论文在不同来源有冲突 DOI：保留为不同记录，交用户确认。
 
 ## 最终回答的最小结构

@@ -125,4 +125,25 @@ describe('literature normalization', () => {
 
     expect(scored[0].score).toBeGreaterThan(scored[1].score!);
   });
+
+  it('ranks authoritative sources ahead of supplemental-only records', () => {
+    const supplemental = recordFromPaper(paper({
+      paperId: 'W9',
+      source: 'openalex',
+      doi: '10.1000/supplemental',
+      title: 'An OpenAlex-only supplemental record',
+      extra: { openalexId: 'W9' }
+    }), 'openalex', 1);
+    const authoritative = recordFromPaper(paper({
+      paperId: 'WOS:0009',
+      doi: '10.1000/authoritative',
+      title: 'A Web of Science authoritative record',
+      extra: { uid: 'WOS:0009' }
+    }), 'webofscience', 20);
+
+    const scored = applyReciprocalRankFusion([supplemental, authoritative]);
+
+    expect(scored[0].title).toBe('A Web of Science authoritative record');
+    expect(scored[0].score).toBeGreaterThan(scored[1].score!);
+  });
 });

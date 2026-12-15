@@ -191,7 +191,7 @@ describe('parseToolArgs', () => {
   });
 
   describe('search_literature', () => {
-    it('accepts IEEE as an opt-in source', () => {
+    it('accepts IEEE as an explicit source', () => {
       const args = parseToolArgs('search_literature', {
         query: 'optical phased array',
         sources: ['ieee', 'openalex']

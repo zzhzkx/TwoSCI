@@ -556,7 +556,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'search_crossref',
     description:
-      'Search academic papers from Crossref database. Free API with extensive scholarly metadata coverage across publishers.',
+      'Search academic papers from Crossref database. Free supplementary metadata source; use search_literature for authoritative-first multi-source literature searches.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -585,7 +585,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'search_openalex',
-    description: 'Search OpenAlex for fast free discovery and one-hop citation enrichment',
+    description:
+      'Search OpenAlex for fast free discovery and one-hop citation enrichment. Supplementary source; use search_literature for authoritative-first multi-source literature searches.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -681,7 +682,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'search_literature',
     description:
-      'Unified deduplicated literature search across WoS (Expanded by default when configured), Scopus, OpenAlex, Crossref, and IEEE Xplore (opt-in source). Returns candidates with source provenance and a search_id. Use layer=metadata for cheap triage, abstract for screening, evidence for deeper evidence packets. Screening should be delegated to subagents in batches.',
+      'Unified deduplicated literature search with authoritative-first routing: every configured WoS (Expanded by default), Scopus, and IEEE Xplore source is always queried and prioritized. OpenAlex and Crossref are supplementary only and fill coverage, abstract, and metadata gaps without displacing authoritative records. Returns candidates with source provenance and a search_id. Use layer=metadata for cheap triage, abstract for screening, evidence for deeper evidence packets. Screening should be delegated to subagents in batches.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -702,7 +703,8 @@ export const TOOLS: Tool[] = [
         },
         sources: {
           type: 'array',
-          items: { type: 'string', enum: ['webofscience', 'scopus', 'openalex', 'crossref', 'ieee'] }
+          items: { type: 'string', enum: ['webofscience', 'scopus', 'openalex', 'crossref', 'ieee'] },
+          description: 'Optional extra sources. Configured WoS/Scopus/IEEE are always auto-included and take priority; use per-platform tools for single-source lookups.'
         },
         maxResults: { type: 'number', minimum: 1, maximum: 300 },
         perSource: { type: 'number', minimum: 1, maximum: 100 },
@@ -872,7 +874,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_source_status',
     description:
-      'Report configured sources, WoS default product, quota/rate status, OpenAlex/Crossref cache state, IEEE rate status, and in-memory brief/search session counts. Set validate=true only when an actual key validation request is acceptable.',
+      'Report configured sources, the authoritative-first source policy, WoS default product, quota/rate status, OpenAlex/Crossref cache state, IEEE rate status, and in-memory brief/search session counts. Set validate=true only when an actual key validation request is acceptable.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -900,7 +902,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'search_academic',
     description:
-      'Unified academic literature search with multi-level retrieval scopes (metadata, abstract, fulltext). Returns standardized academic cards and records across multi-source databases or specific platforms.',
+      'Unified academic literature search with multi-level retrieval scopes (metadata, abstract, fulltext). Platform "all" (default) applies authoritative-first routing across every configured WoS, Scopus, and IEEE Xplore source, with OpenAlex and Crossref as supplements. Returns standardized academic cards and records.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -930,7 +932,7 @@ export const TOOLS: Tool[] = [
             'semantic'
           ],
           default: 'all',
-          description: 'Target academic platform or "all" for multi-source deduplication'
+          description: 'Target academic platform or "all" (recommended) for authoritative-first multi-source deduplication: configured WoS/Scopus/IEEE prioritized, OpenAlex/Crossref supplemental'
         },
         maxResults: { type: 'number', minimum: 1, maximum: 100, default: 10 },
         year: { type: 'string', description: 'Year filter (e.g., "2024", "2020-2024")' },
@@ -945,7 +947,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'search_intent_literature',
     description:
-      'Intent-driven deep literature search grounded in a verified research brief. Supports metadata, abstract, and fulltext scopes and returns formatted cards for screening.',
+      'Intent-driven deep literature search grounded in a verified research brief. Uses authoritative-first routing: configured WoS, Scopus, and IEEE Xplore are always queried and prioritized, with OpenAlex and Crossref as supplements. Supports metadata, abstract, and fulltext scopes and returns formatted cards for screening.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -961,7 +963,7 @@ export const TOOLS: Tool[] = [
         sources: {
           type: 'array',
           items: { type: 'string', enum: ['webofscience', 'scopus', 'openalex', 'crossref', 'ieee'] },
-          description: 'Explicit list of sources'
+          description: 'Optional extra sources. Configured WoS/Scopus/IEEE are always auto-included and take priority.'
         },
         maxResults: { type: 'number', description: 'Maximum total records to return' },
         year: { type: 'string' },

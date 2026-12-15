@@ -45,6 +45,13 @@ function makeSearchers() {
     citationCount: 8,
     extra: {}
   });
+  const ieeePaper = paper({
+    paperId: '11012345',
+    source: 'ieee',
+    doi: '10.1000/green.1',
+    citationCount: 9,
+    extra: { ieeeArticleNumber: '11012345' }
+  });
   const reference = {
     uid: 'WOS:REF1',
     doi: '10.1000/ref.1',
@@ -79,6 +86,11 @@ function makeSearchers() {
       search: jest.fn(async () => [scopusPaper]),
       getPaperByDoi: jest.fn(async () => scopusPaper),
       getAbstract: jest.fn(async () => scopusPaper)
+    },
+    ieee: {
+      hasApiKey: () => true,
+      search: jest.fn(async () => [ieeePaper]),
+      getPaperByDoi: jest.fn(async () => ieeePaper)
     },
     openalex: {
       search: jest.fn(async () => [openAlexPaper]),
@@ -145,7 +157,44 @@ describe('LiteratureService', () => {
     expect(result.search.sourceRuns).toEqual(expect.arrayContaining([
       expect.objectContaining({ source: 'webofscience', status: 'ok' }),
       expect.objectContaining({ source: 'scopus', status: 'ok' }),
+      expect.objectContaining({ source: 'ieee', status: 'ok' }),
       expect.objectContaining({ source: 'openalex', status: 'ok' })
+    ]));
+  });
+
+  it('auto-includes configured authoritative sources when only supplemental sources are requested', async () => {
+    const searchers = makeSearchers();
+    const service = new LiteratureService(() => searchers as any, new ResearchStore());
+
+    const result = await service.search({
+      query: 'embodied carbon',
+      mode: 'quick',
+      layer: 'abstract',
+      sources: ['openalex']
+    });
+
+    const runSources = result.search.sourceRuns.map(run => run.source);
+    expect(runSources).toEqual(expect.arrayContaining(['webofscience', 'scopus', 'ieee', 'openalex']));
+    expect(runSources.indexOf('webofscience')).toBeLessThan(runSources.indexOf('openalex'));
+    expect(result.search.warnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('were auto-included')
+    ]));
+  });
+
+  it('skips unconfigured IEEE and reports the coverage gap', async () => {
+    const searchers = makeSearchers();
+    searchers.ieee.hasApiKey = () => false;
+    const service = new LiteratureService(() => searchers as any, new ResearchStore());
+
+    const result = await service.search({
+      query: 'embodied carbon',
+      mode: 'balanced',
+      layer: 'abstract'
+    });
+
+    expect(result.search.sourceRuns.map(run => run.source)).not.toContain('ieee');
+    expect(result.search.warnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('IEEE Xplore is not configured')
     ]));
   });
 

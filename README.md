@@ -8,8 +8,16 @@ papers, trace citations, and export evidence-ready records.
 It is designed for speed and stability rather than maximizing the number of
 search boxes. Web of Science and Scopus are the primary entitlement-backed
 sources; OpenAlex and Crossref provide fast discovery, metadata, abstracts,
-open-access links, and fallback coverage. IEEE Xplore is available as an
-opt-in source for IEEE journals, conferences, standards, and books.
+open-access links, and fallback coverage. IEEE Xplore is also an authoritative
+source for IEEE journals, conferences, standards, and books.
+
+Unified searches (`search_literature`, `search_academic` with
+`platform="all"`, and `search_intent_literature`) enforce an
+authoritative-first policy: every configured WoS, Scopus, and IEEE Xplore
+source is always queried and ranked first. OpenAlex and Crossref are
+supplementary only; they fill abstracts, metadata, open-access links, and
+coverage gaps without displacing authoritative records. External sciverse MCP
+search is also treated as a supplement in the bundled skills.
 
 ## Core Workflow
 
@@ -43,9 +51,10 @@ opt-in source for IEEE journals, conferences, standards, and books.
 The original per-platform tools remain available for targeted lookups, PDF
 access, and legacy workflows.
 
-`search_ieee` performs a direct IEEE Xplore metadata/abstract search. IEEE is
-also accepted as an explicit source in `search_literature`; it is not part of
-the default `quick`, `balanced`, or `deep` source sets.
+`search_ieee` performs a direct IEEE Xplore metadata/abstract search. When
+`IEEE_XPLORE_API_KEY` is configured, IEEE automatically joins the default
+`quick`, `balanced`, and `deep` source sets of `search_literature` and is
+prioritized alongside WoS and Scopus.
 
 ## Native Full-Text Acquisition
 

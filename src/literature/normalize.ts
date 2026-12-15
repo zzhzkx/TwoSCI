@@ -22,6 +22,16 @@ const SOURCE_PRIORITY: Record<LiteratureSource, number> = {
   crossref: 1
 };
 
+const AUTHORITATIVE_SOURCES = new Set<LiteratureSource>(['webofscience', 'scopus', 'ieee']);
+
+const SOURCE_FUSION_WEIGHT: Record<LiteratureSource, number> = {
+  webofscience: 1,
+  scopus: 1,
+  ieee: 1,
+  openalex: 0.5,
+  crossref: 0.35
+};
+
 export function normalizeDoi(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value
@@ -201,14 +211,20 @@ export function applyReciprocalRankFusion(records: LiteratureRecord[]): Literatu
   const scores = new Map<string, number>();
   for (const record of records) {
     for (const source of record.sources) {
-      const score = 1 / (60 + Math.max(1, source.rank));
+      const weight = SOURCE_FUSION_WEIGHT[source.source] ?? 0.5;
+      const score = weight / (60 + Math.max(1, source.rank));
       scores.set(record.recordId, (scores.get(record.recordId) || 0) + score);
     }
   }
-  return records.map(record => ({
-    ...record,
-    score: Number((scores.get(record.recordId) || 0).toFixed(6))
-  }));
+  return records
+    .map(record => ({
+      ...record,
+      score: Number((scores.get(record.recordId) || 0).toFixed(6))
+    }))
+    .sort((left, right) => {
+      const tier = Number(hasAuthoritativeSource(right)) - Number(hasAuthoritativeSource(left));
+      return tier || (right.score || 0) - (left.score || 0);
+    });
 }
 
 export function toPublicRecord(
@@ -324,6 +340,10 @@ function chooseTitle(existing: LiteratureRecord, incoming: LiteratureRecord): st
 
 function bestSourcePriority(record: LiteratureRecord): number {
   return Math.max(0, ...record.sources.map(source => SOURCE_PRIORITY[source.source] || 0));
+}
+
+function hasAuthoritativeSource(record: LiteratureRecord): boolean {
+  return record.sources.some(source => AUTHORITATIVE_SOURCES.has(source.source));
 }
 
 function dedupeSources(sources: RecordSourceRef[]): RecordSourceRef[] {

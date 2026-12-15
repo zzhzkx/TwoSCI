@@ -28,7 +28,13 @@ description: >
   - 适用场景：寻找正文中隐藏的特定算法名称、小众基准(Benchmark)、硬件芯片型号、特定实验参数。
   - 交付卡片：包含基本信息、作者、引用统计、全文命中关键词、关键证据摘录、**全文可获取**（简练的 Yes / No）。
 
-## 2. 工具调用规范
+## 2. 检索来源优先级（强制）
+
+- 默认调用 `platform: "all"`：服务端会自动检索所有已配置的 WoS、Scopus 和 IEEE Xplore，并将权威库结果排在 OpenAlex/Crossref 补充结果之前。
+- OpenAlex、Crossref 以及外部 sciverse MCP 只作为补充源，用于补全摘要、开放获取链接、标识符和权威库未覆盖的条目；不得用它们替代权威库完成主检索。
+- 调用前可用 `get_source_status` 确认配置；权威库未配置或配额不足时，先向用户说明缺口，再用补充源兜底并明确标注来源。
+
+## 3. 工具调用规范
 
 调用 MCP 工具 `search_academic`：
 
@@ -36,13 +42,13 @@ description: >
 {
   "query": "用户关键词或布尔检索式",
   "search_scope": "metadata | abstract | fulltext",
-  "platform": "all | wos | scopus | ieee | pubmed | arxiv | crossref | openalex",
+  "platform": "all（默认；已配置 WoS/Scopus/IEEE 自动优先，OpenAlex/Crossref 仅补充）| wos | scopus | ieee | ...",
   "maxResults": 10,
   "year": "2020-2026"
 }
 ```
 
-## 3. 交付原则
+## 4. 交付原则
 
 - 学术真实性第一：严禁编造任何作者、年份、DOI 或指标数据。
 - 结果以规范的卡片格式呈现给用户。
